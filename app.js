@@ -797,7 +797,7 @@ function renderTicket(j, cat) {
     '<div class="ticketAddr">' + val(s.ticketCompany) + '<br>' + val(s.ticketAddress) + '</div>' +
     '<div class="bhHead" style="margin-bottom:1mm">' +
     '<div style="width:60mm"></div>' +
-    '<div class="titleBlock"><b style="font-size:12.5pt">SERVICE TICKET</b></div>' +
+    '<div class="titleBlock"><b style="font-size:12.5pt">SERVICE TICKET' + (cat ? ' (' + (cat === 'Saleable' ? 'SALABLE' : cat.toUpperCase()) + ')' : '') + '</b></div>' +
     '<div class="bhRight" style="width:40mm">Baker Hughes</div>' +
     '</div>' +
     '<div class="two">' +
@@ -829,7 +829,7 @@ function renderTicket(j, cat) {
     '</table></div>' +
     '<div class="opLine"><span>Operation:</span><b>' + esc(j.h.operation || '') + '</b></div>' +
     '<div class="secBar">' + val(j.h.section) + '</div>' +
-    '<div class="subBar">Sales Equipment' + (cat ? ' - ' + esc(cat) : '') + '</div>' +
+    '<div class="subBar">Sales Equipment</div>' +
     '<table class="grid ticketTable"><thead><tr><th>#</th><th>QTY Used</th><th>Material #</th><th>Serial #</th><th>Description</th><th>Remarks</th></tr></thead>' +
     '<tbody>' + eqRows + '</tbody></table>' +
     signBlock(j) +
