@@ -48,8 +48,9 @@ function weekday(iso) { const p = parts(iso); if (!p) return ''; const d = new D
 /* ---------------- state ---------------- */
 const blankSettings = () => ({
   bhRep: '', customerRep: '', sdCoordinator: '', section: 'UPPER COMPLETION',
-  ticketCompany: 'BAKER HUGHES EHO LTD.', ticketAddress: 'Kilo 11, Katameya, Ain El Sokhna Road',
-  docCode: 'OPS-GLB-CWI-107292 Rev. F', docDate: 'Effective Date: 26-Aug-2021',
+  ticketCompany: 'BAKER HUGHES EHO LTD.', ticketAddress: 'Kilo_11_Kattamya_Ain_El_Shokhna_Road',
+  docTitle: 'Job Workbook - Completions',
+  docCode: 'OPS-GLB-CWI-107292 Rev: M', docDate: 'Effective Date: 24-Jan-2025',
   country: 'Egypt'
 });
 const startState = () => ({ v: 1, settings: blankSettings(), catalogue: [], jobs: [], lastBackupAt: 0 });
@@ -58,6 +59,9 @@ function fixState(s) {
   if (!s || typeof s !== 'object') return startState();
   if (!s.settings || typeof s.settings !== 'object') s.settings = blankSettings();
   Object.keys(blankSettings()).forEach((k) => { if (typeof s.settings[k] !== 'string') s.settings[k] = blankSettings()[k]; });
+  if (/Rev\.\s*F\b/.test(s.settings.docCode || '')) s.settings.docCode = blankSettings().docCode;
+  if (/26-Aug-2021/.test(s.settings.docDate || '')) s.settings.docDate = blankSettings().docDate;
+  if (!s.settings.docTitle) s.settings.docTitle = blankSettings().docTitle;
   if (!Array.isArray(s.catalogue)) s.catalogue = [];
   if (!Array.isArray(s.jobs)) s.jobs = [];
   s.jobs.forEach(fixJob);
@@ -72,7 +76,7 @@ function fixJob(j) {
   if (!Array.isArray(j.eq)) j.eq = [];
   if (!Array.isArray(j.people)) j.people = [];
   j.ops.forEach((o) => { if (!o.id) o.id = uid(); });
-  j.eq.forEach((e) => { if (!e.id) e.id = uid(); if (!Array.isArray(e.serials)) e.serials = []; if (e.onTicket === undefined) e.onTicket = true; if (e.commCust === undefined) e.commCust = ''; });
+  j.eq.forEach((e) => { if (!e.id) e.id = uid(); if (!Array.isArray(e.serials)) e.serials = []; if (e.onTicket === undefined) e.onTicket = true; if (e.commCust === undefined) e.commCust = ''; ['assyNo','basketNo','outDate','inDate','requestedDate'].forEach((k) => { if (e[k] === undefined) e[k] = ''; }); });
   j.people.forEach((p) => { if (!p.id) p.id = uid(); });
   return j;
 }
@@ -116,10 +120,11 @@ function newJob(seed) {
       customer: '', jobNumber: '', rig: '', well: '', sdCoordinator: s.sdCoordinator || '',
       customerRep: s.customerRep || '', bhFieldRep: s.bhRep || '', salesOrder: '',
       country: s.country || '', lease: '', field: '', transportFrom: '', transportTo: '', distanceKm: '',
-      section: s.section || 'UPPER COMPLETION', operation: ''
+      section: s.section || 'UPPER COMPLETION', operation: '',
+      project: '', districtPh: '', jobCenterJobId: ''
     },
     t: { date: todayISO(), fromDate: '', toDate: '', daysPerEng: '', totalDays: '', totalHours: '', totalAmount: '', rentalSalesOrder: '', saleableSalesOrder: '' },
-    m: { project: '', rentalPo: '', salesPo: '', wellMaster: '', jobCenterJobId: '', jobRevision: '0', quoteNo: '', issueDate: todayISO(), formType: 'Load Out List' },
+    m: { project: '', rentalPo: '', salesPo: '', wellMaster: '', jobCenterJobId: '', jobRevision: '0', quoteNo: '', issueDate: todayISO(), formType: 'Load Out List', salesOrderRentals: '', salesOrderSales: '', salesOrderCustomerOwned: '' },
     ops: [], eq: [], people: []
   };
   if (seed) {
@@ -299,6 +304,13 @@ function viewInfo(j) {
     '</div></div>' +
 
     '<div class="card">' +
+    '<div class="secTitle"><h2>Job log extras</h2></div>' +
+    '<div class="stack">' +
+    '<div class="grid2">' + field('Project', 'h.project', j.h.project) + field('District Ph', 'h.districtPh', j.h.districtPh) + '</div>' +
+    field('Job center job ID', 'h.jobCenterJobId', j.h.jobCenterJobId) +
+    '</div></div>' +
+
+    '<div class="card">' +
     '<div class="secTitle"><h2>This job</h2></div>' +
     '<p class="muted">Created ' + esc(new Date(j.createdAt).toLocaleDateString()) + '. Everything is saved on this phone as you type.</p>' +
     '<div class="row wrap" style="margin-top:8px"><button class="ghost small" id="dupJob">Duplicate this job</button></div>' +
@@ -373,6 +385,8 @@ function viewEq(j) {
       '<div class="grid2">' + field('Material / part #', 'eq.' + e.id + '.materialNo', e.materialNo) + catSelect('eq.' + e.id + '.category', e.category) + '</div>' +
       area('Serial numbers (one per line)', 'eq.' + e.id + '.serials', (e.serials || []).join('\n'), 2) +
       '<div class="grid2">' + field('Qty used', 'eq.' + e.id + '.qty', e.qty, 'inputmode="numeric"') + field('Comm / cust #', 'eq.' + e.id + '.commCust', e.commCust) + '</div>' +
+      '<div class="grid2">' + field('Assy #', 'eq.' + e.id + '.assyNo', e.assyNo) + field('Basket #', 'eq.' + e.id + '.basketNo', e.basketNo) + '</div>' +
+      '<div class="grid3">' + field('Out date', 'eq.' + e.id + '.outDate', e.outDate, 'type="date"') + field('In date', 'eq.' + e.id + '.inDate', e.inDate, 'type="date"') + field('Requested delivery', 'eq.' + e.id + '.requestedDate', e.requestedDate, 'type="date"') + '</div>' +
       field('Remarks', 'eq.' + e.id + '.remarks', e.remarks) +
       '<label class="row" style="gap:10px;min-height:44px;align-items:center"><input type="checkbox" data-onticket="' + e.id + '" ' + (e.onTicket === false ? '' : 'checked') + ' style="width:22px;height:22px"><span class="grow" style="font-size:14px;font-weight:600">Print this line on the service ticket</span></label>' +
       '<div class="row wrap"><button class="ghost small" data-eqsave="' + e.id + '">Save to equipment list</button>' +
@@ -413,7 +427,7 @@ function newEqForm(j, catId) {
   const b = modal('<h2>' + (c ? 'Edit list item' : 'New equipment item') + '</h2><div class="stack">' +
     '<label class="field"><span>Description</span><textarea id="nDesc" rows="2">' + esc(c ? c.description : '') + '</textarea></label>' +
     '<div class="grid2"><label class="field"><span>Material / part #</span><input id="nMat" value="' + esc(c ? c.materialNo : '') + '"></label>' +
-    '<label class="field"><span>Category</span><select id="nCat">' + ['Rental', 'Saleable'].map((o) => '<option' + (c && c.category === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select></label></div>' +
+    '<label class="field"><span>Category</span><select id="nCat">' + ['Rental', 'Saleable', 'Customer Owned'].map((o) => '<option' + (c && c.category === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select></label></div>' +
     '<label class="field"><span>Serial numbers (one per line)</span><textarea id="nSer" rows="2">' + esc(c ? (c.serials || []).join('\n') : '') + '</textarea></label>' +
     '<div class="row"><button class="primary grow" id="nSave">Save</button><button class="ghost" id="nCancel">Cancel</button></div>' +
     '<p class="muted">Saved to your equipment list and added to this job.</p></div>');
@@ -697,6 +711,15 @@ function signBlock(j) {
     '</div>';
 }
 
+function docHead(titleLine) {
+  const s = state.settings;
+  return '<div class="bhHead docHead">' +
+    '<div class="docTitle">' + val(s.docTitle) + '</div>' +
+    '<div class="titleBlock"><b>' + val(titleLine) + '</b></div>' +
+    '<div class="docCode">' + val(s.docCode) + '<br>' + val(s.docDate) + '</div>' +
+    '</div>';
+}
+
 function renderLog(j) {
   const ops = sortedOps(j);
   let rows = '';
@@ -717,20 +740,23 @@ function renderLog(j) {
   if (!rows) rows = '<tr><td class="date">&nbsp;</td><td class="time"></td><td class="ops">&nbsp;</td></tr>';
   const s = state.settings;
   return '<div class="sheet">' +
-    '<div class="bhHead">' + wordmark +
-    '<div class="titleBlock"><b>Job Workbook - Completions</b><span>Job Log</span></div>' +
-    '<div class="docCode">' + val(s.docCode) + '<br>' + val(s.docDate) + '</div></div>' +
+    docHead('Job Log') +
     '<div class="hdrGrid">' +
     '<div>' +
     '<div class="fl"><span>Customer:</span><b>' + val(j.h.customer) + '</b></div>' +
-    '<div class="fl"><span>Job Number:</span><b>' + val(j.h.jobNumber) + '</b></div>' +
+    '<div class="fl"><span>Project:</span><b>' + val(j.h.project) + '</b></div>' +
     '<div class="fl"><span>Rig:</span><b>' + val(j.h.rig) + '</b></div>' +
     '<div class="fl"><span>Well:</span><b>' + val(j.h.well) + '</b></div>' +
     '</div>' +
-    '<div><div class="fl"><span>SD Coordinator:</span><b>' + val(j.h.sdCoordinator) + '</b></div></div>' +
+    '<div>' +
+    '<div class="fl"><span>SD Coordinator:</span><b>' + val(j.h.sdCoordinator) + '</b></div>' +
+    '<div class="fl"><span>District Ph:</span><b>' + val(j.h.districtPh) + '</b></div>' +
+    '<div class="fl"><span>Job Number:</span><b>' + val(j.h.jobNumber) + '</b></div>' +
+    '</div>' +
     '<div>' +
     '<div class="fl"><span>Customer Rep:</span><b>' + val(j.h.customerRep) + '</b></div>' +
     '<div class="fl"><span>Baker Field Rep:</span><b>' + val(j.h.bhFieldRep) + '</b></div>' +
+    '<div class="fl"><span>Job Center Job ID:</span><b>' + val(j.h.jobCenterJobId) + '</b></div>' +
     '<div class="fl"><span>Sales Order :</span><b>' + val(j.h.salesOrder) + '</b></div>' +
     '</div></div>' +
     '<table class="grid logTable"><thead><tr><th style="width:22mm">DATE</th><th style="width:14mm">TIME</th><th>OPERATIONS AND REMARKS</th></tr></thead>' +
@@ -742,8 +768,8 @@ function renderLog(j) {
 
 function renderTickets(j) {
   const onT = j.eq.filter((e) => e.onTicket !== false);
-  const cats = ['Rental', 'Saleable'].filter((c) => onT.some((e) => (e.category || '') === c));
-  const other = onT.filter((e) => ['Rental', 'Saleable'].indexOf(e.category || '') === -1);
+  const cats = ['Rental', 'Saleable'].filter((c) => onT.some((e) => (e.category || '') === c || (c === 'Saleable' && e.category === 'Customer Owned')));
+  const other = onT.filter((e) => ['Rental', 'Saleable', 'Customer Owned'].indexOf(e.category || '') === -1);
   const out = cats.map((c) => renderTicket(j, c));
   if (other.length) out.push(renderTicket(j, ''));
   return out.join('');
@@ -752,7 +778,9 @@ function renderTickets(j) {
 function renderTicket(j, cat) {
   const s = state.settings;
   const d = (iso) => esc(fmtShortDate(iso));
-  const items = (cat ? j.eq.filter((e) => (e.category || '') === cat) : j.eq.filter((e) => ['Rental', 'Saleable'].indexOf(e.category || '') === -1)).filter((e) => e.onTicket !== false);
+  const items = (cat === 'Saleable' ? j.eq.filter((e) => e.category === 'Saleable' || e.category === 'Customer Owned')
+    : cat ? j.eq.filter((e) => (e.category || '') === cat)
+    : j.eq.filter((e) => ['Rental', 'Saleable', 'Customer Owned'].indexOf(e.category || '') === -1)).filter((e) => e.onTicket !== false);
   const salesOrder = (cat === 'Rental' && j.t.rentalSalesOrder) || (cat === 'Saleable' && j.t.saleableSalesOrder) || j.h.salesOrder;
   const eq = items.map((e, i) => '<tr>' +
     '<td class="n">' + (i + 1) + '</td>' +
@@ -760,7 +788,7 @@ function renderTicket(j, cat) {
     '<td class="m">' + val(e.materialNo) + '</td>' +
     '<td class="s">' + esc((e.serials || []).join('\n')) + '</td>' +
     '<td class="d" style="text-align:left">' + esc(e.description || '') + '</td>' +
-    '<td class="r">' + val(e.remarks) + '</td></tr>').join('');
+    '<td class="r">' + val(e.remarks || (e.category === 'Customer Owned' ? 'COE' : '')) + '</td></tr>').join('');
   const blank = '<tr><td class="n">&nbsp;</td><td class="q"></td><td class="m"></td><td class="s"></td><td class="d"></td><td class="r"></td></tr>';
   const eqRows = pad(eq || blank, 12, blank);
   const totalDays = j.t.totalDays || days(j.t.fromDate, j.t.toDate);
@@ -790,7 +818,7 @@ function renderTicket(j, cat) {
     '<tr><td class="k">Sales Order #</td><td class="v">' + val(salesOrder) + '</td></tr>' +
     '<tr><td class="k">Date</td><td class="v">' + d(j.t.date) + '</td></tr>' +
     '<tr><td class="k">Customer Representative</td><td class="v">' + val(j.h.customerRep) + '</td></tr>' +
-    '<tr><td class="k">BHCE Representative</td><td class="v">' + val(j.h.bhFieldRep) + '</td></tr>' +
+    '<tr><td class="k">BHGE Representative</td><td class="v">' + val(j.h.bhFieldRep) + '</td></tr>' +
     '<tr><td class="k">Date</td><td style="padding:0"><table style="width:100%"><tr>' +
     '<td class="k" style="width:13mm;background:#dfe4e3">From</td><td class="v" style="width:34%">' + d(j.t.fromDate) + '</td>' +
     '<td class="k" style="width:9mm;background:#dfe4e3">To</td><td class="v">' + d(j.t.toDate) + '</td></tr></table></td></tr>' +
@@ -821,12 +849,11 @@ function renderPeople(j) {
   const s = state.settings;
   const pcell = '<tr><td class="n">&nbsp;</td><td class="sv"></td><td class="p"></td><td class="nm"></td><td class="dt"></td><td class="dt"></td><td class="dy"></td></tr>';
   const pRows = pad(rows || pcell, 6, pcell);
-  return '<div class="sheet flex">' +
+  return '<div class="sheet landscape flex">' +
     '<div class="ticketAddr">' + val(s.ticketCompany) + '<br>' + val(s.ticketAddress) + '</div>' +
     '<div class="bhHead" style="margin-bottom:1mm">' + wordmark +
-    '<div class="titleBlock"><b style="font-size:12pt">Job Workbook - Completions</b></div>' +
+    '<div class="titleBlock"><b style="font-size:12pt">Personnel &amp; Services Charges</b></div>' +
     '<div class="bhRight" style="width:40mm">Baker Hughes</div></div>' +
-    '<div class="titleBar">Personnel &amp; Services Charges</div>' +
     '<table class="ticketTop" style="width:60%">' +
     '<tr><td class="k">Customer</td><td class="v">' + val(j.h.customer) + '</td></tr>' +
     '<tr><td class="k">Well</td><td class="v">' + val(j.h.well) + '</td></tr>' +
@@ -841,17 +868,21 @@ function renderPeople(j) {
 }
 
 function renderMove(j) {
-  const mcell = '<tr><td class="n">&nbsp;</td><td class="c"></td><td></td><td class="q"></td><td class="cn"></td></tr>';
+  const blank = '<tr><td class="n">&nbsp;</td><td class="c"></td><td></td><td class="q"></td><td class="cn"></td><td class="sn"></td><td class="an"></td><td class="bn"></td><td class="dt"></td><td class="dt"></td><td class="dt"></td></tr>';
   const rows = j.eq.map((e, i) => '<tr>' +
     '<td class="n">' + (i + 1) + '</td>' +
     '<td class="c">' + val(e.category) + '</td>' +
-    '<td style="text-align:center">' + esc(e.description || '') + '</td>' +
+    '<td style="text-align:left">' + esc(e.description || '') + '</td>' +
     '<td class="q">' + val(e.qty) + '</td>' +
-    '<td class="cn">' + val(e.commCust || e.materialNo) + '</td></tr>').join('');
-  return '<div class="sheet flex">' +
-    '<div class="bhHead">' + wordmark +
-    '<div class="titleBlock"><b>Job Workbook - Completions</b><span>Equipment Movement Record</span></div>' +
-    '<div style="width:30mm"></div></div>' +
+    '<td class="cn">' + val(e.commCust || e.materialNo) + '</td>' +
+    '<td class="sn">' + esc((e.serials || []).join('\n')) + '</td>' +
+    '<td class="an">' + val(e.assyNo) + '</td>' +
+    '<td class="bn">' + val(e.basketNo) + '</td>' +
+    '<td class="dt">' + esc(fmtShortDate(e.outDate)) + '</td>' +
+    '<td class="dt">' + esc(fmtShortDate(e.inDate)) + '</td>' +
+    '<td class="dt">' + esc(fmtShortDate(e.requestedDate)) + '</td></tr>').join('');
+  return '<div class="sheet landscape flex">' +
+    docHead('Equipment Movement Record') +
     '<div class="moveHead">' +
     '<div>' +
     '<div class="fl"><span>Customer:</span><b>' + val(j.h.customer) + '</b></div>' +
@@ -861,15 +892,18 @@ function renderMove(j) {
     '<div class="fl"><span>Well Master #:</span><b>' + val(j.m.wellMaster) + '</b></div>' +
     '</div>' +
     '<div>' +
-    '<div class="fl"><span>Job Center Job ID:</span><b>' + val(j.m.jobCenterJobId) + '</b></div>' +
+    '<div class="fl"><span>Job Center Job ID:</span><b>' + val(j.m.jobCenterJobId || j.h.jobCenterJobId) + '</b></div>' +
     '<div class="fl"><span>Job Revision:</span><b>' + val(j.m.jobRevision) + '</b></div>' +
     '<div class="fl"><span>Job/Quote #:</span><b>' + val(j.m.quoteNo) + '</b></div>' +
+    '<div class="fl"><span>Sales Order (Rentals) #:</span><b>' + val(j.m.salesOrderRentals) + '</b></div>' +
+    '<div class="fl"><span>Sales Order (Sales) #:</span><b>' + val(j.m.salesOrderSales) + '</b></div>' +
+    '<div class="fl"><span>Sales Order (Customer Owned) #:</span><b>' + val(j.m.salesOrderCustomerOwned) + '</b></div>' +
     '</div></div>' +
     '<div class="moveMeta"><span>Issue Date: <span class="u">' + esc(fmtLogDate(j.m.issueDate)) + '</span></span>' +
     '<span>Form Type: <span class="u">' + val(j.m.formType) + '</span></span></div>' +
-    '<table class="grid moveTable"><thead><tr><th>Item No.</th><th>Category</th><th>Description</th><th>Qty</th><th>Comm No./Cust No.</th></tr></thead>' +
-    '<tbody>' + pad(rows || mcell, 10, mcell) + '</tbody></table>' +
-    '<div class="foot" style="margin-top:4mm"><div class="pg">&nbsp;</div>Baker Hughes Confidential</div>' +
+    '<table class="grid moveTable"><thead><tr><th>Item No.</th><th>Category</th><th>Description</th><th>Qty</th><th>Comm No./Cust No.</th><th>Serial No.</th><th>Assy No.</th><th>Basket No.</th><th>Out Date</th><th>In Date</th><th>Requested Delivery Date</th></tr></thead>' +
+    '<tbody>' + pad(rows || blank, 20, blank) + '</tbody></table>' +
+    '<div class="foot"><div class="pg">&nbsp;</div>Baker Hughes Confidential</div>' +
     '</div>';
 }
 
@@ -962,7 +996,7 @@ function catForm(c) {
   const b = modal('<h2>' + (c ? 'Edit item' : 'New equipment item') + '</h2><div class="stack">' +
     '<label class="field"><span>Description</span><textarea id="cDesc" rows="3">' + esc(c ? c.description : '') + '</textarea></label>' +
     '<div class="grid2"><label class="field"><span>Material / part #</span><input id="cMat" value="' + esc(c ? c.materialNo : '') + '"></label>' +
-    '<label class="field"><span>Category</span><select id="cCat">' + ['Rental', 'Saleable'].map((o) => '<option' + (c && c.category === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select></label></div>' +
+    '<label class="field"><span>Category</span><select id="cCat">' + ['Rental', 'Saleable', 'Customer Owned'].map((o) => '<option' + (c && c.category === o ? ' selected' : '') + '>' + o + '</option>').join('') + '</select></label></div>' +
     '<label class="field"><span>Serial numbers (one per line)</span><textarea id="cSer" rows="3">' + esc(c ? (c.serials || []).join('\n') : '') + '</textarea></label>' +
     '<div class="row"><button class="primary grow" id="cSave">Save</button><button class="ghost" id="cCancel">Cancel</button></div></div>');
   $('#cCancel', b).onclick = closeModal;
@@ -1147,7 +1181,7 @@ function openImport(j) {
       '<div class="grid2"><label class="field"><span>Serial #</span><input data-if="serials" value="' + esc((it.serials || []).join(', ')) + '"></label>' +
       '<label class="field"><span>Comm / cust #</span><input data-if="commCust" value="' + esc(it.commCust) + '"></label></div>' +
       '<label class="field"><span>Category</span><select data-if="category">' +
-      ['', 'Rental', 'Saleable'].map((o) => '<option value="' + o + '"' + (it.category === o ? ' selected' : '') + '>' + (o || 'Not set') + '</option>').join('') +
+      ['', 'Rental', 'Saleable', 'Customer Owned'].map((o) => '<option value="' + o + '"' + (it.category === o ? ' selected' : '') + '>' + (o || 'Not set') + '</option>').join('') +
       '</select></label></div>').join('') +
       '<label class="row" style="gap:10px;min-height:44px;align-items:center"><input type="checkbox" id="iCat" checked style="width:22px;height:22px"><span class="grow" style="font-size:14px;font-weight:600">Also save these to my equipment list</span></label>';
     $('#iFoot', b).innerHTML = '<button class="primary" id="iAdd">Add ' + lines.length + ' line' + (lines.length === 1 ? '' : 's') + ' to this job</button>' +
