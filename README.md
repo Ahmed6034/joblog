@@ -1,6 +1,6 @@
 # Job Log
 
-Job paperwork for Baker Hughes completion jobs, built to be used on a phone on site.
+Job paperwork for completion jobs, built to be used on a phone on site.
 
 One place to type the job header once, record each operation with the date and time it happened,
 keep a reusable list of equipment with material and serial numbers, and print the forms ready for
