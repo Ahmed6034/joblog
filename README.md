@@ -15,6 +15,17 @@ the customer's company man to sign:
 Equipment is stored once in a catalogue with a category (Rental or Saleable), so a job splits its
 items into the two tickets by itself. Removing a line from a job never deletes it from the catalogue.
 
+## Importing a material list
+
+Equipment can be typed in, or imported from the material list file that comes with the job (xlsx, csv,
+or a digital PDF). The file is read on the device with the parsers in `vendor/`: SheetJS for
+spreadsheets (Apache-2.0) and Mozilla's pdf.js for PDF text (Apache-2.0). Columns are matched by their
+header names, so the header row can sit anywhere in the sheet. Parsed lines are shown for review before
+anything is saved, and each line can be edited or removed there.
+
+Scans and photographs of a printed list are not supported: reading them reliably needs OCR, and a
+misread serial number on a service ticket is worse than typing it.
+
 ## How it works
 
 - Offline first. Everything lives in the browser's local storage on the device; the app makes no
