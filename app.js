@@ -48,9 +48,9 @@ function weekday(iso) { const p = parts(iso); if (!p) return ''; const d = new D
 /* ---------------- state ---------------- */
 const blankSettings = () => ({
   bhRep: '', customerRep: '', sdCoordinator: '', section: 'UPPER COMPLETION',
-  ticketCompany: 'BAKER HUGHES EHO LTD.', ticketAddress: 'Kilo_11_Kattamya_Ain_El_Shokhna_Road',
-  docTitle: 'Job Workbook - Completions',
-  docCode: 'OPS-GLB-CWI-107292 Rev: M', docDate: 'Effective Date: 24-Jan-2025',
+  ticketCompany: '', ticketAddress: '',
+  docTitle: '',
+  docCode: '', docDate: '', footerText: '',
   country: 'Egypt'
 });
 const startState = () => ({ v: 1, settings: blankSettings(), catalogue: [], jobs: [], lastBackupAt: 0 });
@@ -59,8 +59,6 @@ function fixState(s) {
   if (!s || typeof s !== 'object') return startState();
   if (!s.settings || typeof s.settings !== 'object') s.settings = blankSettings();
   Object.keys(blankSettings()).forEach((k) => { if (typeof s.settings[k] !== 'string') s.settings[k] = blankSettings()[k]; });
-  if (/Rev\.\s*F\b/.test(s.settings.docCode || '')) s.settings.docCode = blankSettings().docCode;
-  if (/26-Aug-2021/.test(s.settings.docDate || '')) s.settings.docDate = blankSettings().docDate;
   if (!s.settings.docTitle) s.settings.docTitle = blankSettings().docTitle;
   if (!Array.isArray(s.catalogue)) s.catalogue = [];
   if (!Array.isArray(s.jobs)) s.jobs = [];
@@ -269,7 +267,7 @@ function viewInfo(j) {
     '<div class="grid2">' + field('Customer', 'h.customer', j.h.customer) + field('Job number', 'h.jobNumber', j.h.jobNumber) + '</div>' +
     '<div class="grid2">' + field('Rig', 'h.rig', j.h.rig) + field('Well', 'h.well', j.h.well) + '</div>' +
     '<div class="grid2">' + field('SD coordinator', 'h.sdCoordinator', j.h.sdCoordinator) + field('Sales order', 'h.salesOrder', j.h.salesOrder) + '</div>' +
-    '<div class="grid2">' + field('Customer rep', 'h.customerRep', j.h.customerRep) + field('Baker field rep', 'h.bhFieldRep', j.h.bhFieldRep) + '</div>' +
+    '<div class="grid2">' + field('Customer rep', 'h.customerRep', j.h.customerRep) + field('Field rep', 'h.bhFieldRep', j.h.bhFieldRep) + '</div>' +
     '</div></div>' +
 
     '<div class="card">' +
@@ -643,17 +641,20 @@ function viewSettings() {
   return '<div class="pageHead"><span class="eyebrow">Defaults and data</span><h1>Settings</h1></div>' +
     '<div class="card"><div class="secTitle"><h2>Default header values</h2></div><div class="stack">' +
     '<p class="muted">New jobs start with these. You can still change any field on the job.</p>' +
-    field('Baker field rep', 'set.bhRep', s.bhRep) +
+    field('Field rep', 'set.bhRep', s.bhRep) +
     field('Customer rep', 'set.customerRep', s.customerRep) +
     field('SD coordinator', 'set.sdCoordinator', s.sdCoordinator) +
     field('Country', 'set.country', s.country) +
     field('Section title', 'set.section', s.section) +
     '</div></div>' +
     '<div class="card"><div class="secTitle"><h2>Printed form details</h2></div><div class="stack">' +
-    field('Company line on the service ticket', 'set.ticketCompany', s.ticketCompany) +
-    field('Address line on the service ticket', 'set.ticketAddress', s.ticketAddress) +
-    field('Job log document code', 'set.docCode', s.docCode) +
-    field('Job log effective date line', 'set.docDate', s.docDate) +
+    field('Company line at the top of the tickets', 'set.ticketCompany', s.ticketCompany) +
+    field('Address line under it', 'set.ticketAddress', s.ticketAddress) +
+    field('Document title on the log and movement record', 'set.docTitle', s.docTitle) +
+    field('Document code (top right)', 'set.docCode', s.docCode) +
+    field('Effective date line (under the code)', 'set.docDate', s.docDate) +
+    field('Footer line on every page', 'set.footerText', s.footerText) +
+    '<p class="muted">These print exactly as typed. Leave one empty and its line stays off the page.</p>' +
     '</div></div>' +
     '<div class="card"><div class="secTitle"><h2>Backup</h2></div><div class="stack">' +
     '<p class="muted">Everything lives in this browser on this phone. Clearing Chrome site data or uninstalling the app wipes it, so save a backup file now and then and keep it in Drive or Downloads.</p>' +
@@ -690,7 +691,11 @@ function closePrint() {
   document.body.style.overflow = '';
 }
 
-const wordmark = '<div class="wordmark">Baker<small>Hughes</small></div>';
+const wordmark = (() => { const n = state.settings.ticketCompany || ''; return n ? '<div class="wordmark">' + esc(n) + '</div>' : '<div class="wordmark"></div>'; })();
+function foot() {
+  const t = state.settings.footerText || '';
+  return '<div class="foot"><div class="pg">&nbsp;</div>' + (t ? esc(t) : '&nbsp;') + '</div>';
+}
 const val = (v) => esc(v || '');
 const days = (a, b) => dayDiffInclusive(a, b);
 
@@ -755,14 +760,14 @@ function renderLog(j) {
     '</div>' +
     '<div>' +
     '<div class="fl"><span>Customer Rep:</span><b>' + val(j.h.customerRep) + '</b></div>' +
-    '<div class="fl"><span>Baker Field Rep:</span><b>' + val(j.h.bhFieldRep) + '</b></div>' +
+    '<div class="fl"><span>Field Rep:</span><b>' + val(j.h.bhFieldRep) + '</b></div>' +
     '<div class="fl"><span>Job Center Job ID:</span><b>' + val(j.h.jobCenterJobId) + '</b></div>' +
     '<div class="fl"><span>Sales Order :</span><b>' + val(j.h.salesOrder) + '</b></div>' +
     '</div></div>' +
     '<table class="grid logTable"><thead><tr><th style="width:22mm">DATE</th><th style="width:14mm">TIME</th><th>OPERATIONS AND REMARKS</th></tr></thead>' +
     '<tbody>' + rows + '</tbody></table>' +
     signBlock(j) +
-    '<div class="foot"><div class="pg">&nbsp;</div>Baker Hughes Confidential</div>' +
+    foot() +
     '</div>';
 }
 
@@ -798,7 +803,7 @@ function renderTicket(j, cat) {
     '<div class="bhHead" style="margin-bottom:1mm">' +
     '<div style="width:60mm"></div>' +
     '<div class="titleBlock"><b style="font-size:12.5pt">SERVICE TICKET' + (cat ? ' (' + (cat === 'Saleable' ? 'SALABLE' : cat.toUpperCase()) + ')' : '') + '</b></div>' +
-    '<div class="bhRight" style="width:40mm">Baker Hughes</div>' +
+    '<div class="bhRight" style="width:40mm"></div>' +
     '</div>' +
     '<div class="two">' +
     '<table class="ticketTop">' +
@@ -833,7 +838,7 @@ function renderTicket(j, cat) {
     '<table class="grid ticketTable"><thead><tr><th>#</th><th>QTY Used</th><th>Material #</th><th>Serial #</th><th>Description</th><th>Remarks</th></tr></thead>' +
     '<tbody>' + eqRows + '</tbody></table>' +
     signBlock(j) +
-    '<div class="foot"><div class="pg">&nbsp;</div>Baker Hughes Confidential</div>' +
+    foot() +
     '</div>';
 }
 
@@ -853,7 +858,7 @@ function renderPeople(j) {
     '<div class="ticketAddr">' + val(s.ticketCompany) + '<br>' + val(s.ticketAddress) + '</div>' +
     '<div class="bhHead" style="margin-bottom:1mm">' + wordmark +
     '<div class="titleBlock"><b style="font-size:12pt">Personnel &amp; Services Charges</b></div>' +
-    '<div class="bhRight" style="width:40mm">Baker Hughes</div></div>' +
+    '<div class="bhRight" style="width:40mm"></div></div>' +
     '<table class="ticketTop" style="width:60%">' +
     '<tr><td class="k">Customer</td><td class="v">' + val(j.h.customer) + '</td></tr>' +
     '<tr><td class="k">Well</td><td class="v">' + val(j.h.well) + '</td></tr>' +
@@ -863,7 +868,7 @@ function renderPeople(j) {
     '<table class="grid personTable"><thead><tr><th>#</th><th>Service</th><th># of Persons</th><th>Name</th><th>From Date</th><th>To Date</th><th>Days</th></tr></thead>' +
     '<tbody>' + pRows + '</tbody></table>' +
     signBlock(j) +
-    '<div class="foot"><div class="pg">&nbsp;</div>Baker Hughes Confidential</div>' +
+    foot() +
     '</div>';
 }
 
@@ -903,7 +908,7 @@ function renderMove(j) {
     '<span>Form Type: <span class="u">' + val(j.m.formType) + '</span></span></div>' +
     '<table class="grid moveTable"><thead><tr><th>Item No.</th><th>Category</th><th>Description</th><th>Qty</th><th>Comm No./Cust No.</th><th>Serial No.</th><th>Assy No.</th><th>Basket No.</th><th>Out Date</th><th>In Date</th><th>Requested Delivery Date</th></tr></thead>' +
     '<tbody>' + pad(rows || blank, 20, blank) + '</tbody></table>' +
-    '<div class="foot"><div class="pg">&nbsp;</div>Baker Hughes Confidential</div>' +
+    foot() +
     '</div>';
 }
 
