@@ -1,6 +1,6 @@
 /* Job Log service worker - offline shell only. No network data, no analytics. */
-const V = 'joblog-v1';
-const ASSETS = ['./', './index.html', './app.css', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+const V = 'joblog-v2';
+const ASSETS = ['./', './index.html', './app.css', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './vendor/xlsx.full.min.js', './vendor/pdf.min.js', './vendor/pdf.worker.min.js'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
