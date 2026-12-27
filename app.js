@@ -678,7 +678,7 @@ function openPrint(j, forms) {
   }).join('');
   const w = $('#sheet');
   w.innerHTML = '<div class="toolbar"><button class="primary" id="printGo">Print / Save PDF</button><button class="ghost" id="printClose">Close</button>' +
-    '<span style="color:#eaf3f1;font-size:12px;align-self:center;max-width:300px">In the print dialog set Margins to Default and turn off Headers and footers.</span></div>' +
+    '<span style="color:#eaf3f1;font-size:12px;align-self:center;max-width:330px">Choose Save as PDF. Margins: Default. Headers and footers: off. Colours and rules print as they look here, and the text stays sharp at any zoom.</span></div>' +
     '<div class="paperWrap" id="printView">' + html + '</div>';
   w.hidden = false;
   document.body.style.overflow = 'hidden';
