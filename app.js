@@ -711,8 +711,8 @@ function signBlock(j) {
   return '<div class="signBlock">' +
     '<div><div class="lbl">Customer Name (Printed):</div><div class="val">' + val(j.h.customerRep) + '</div></div>' +
     '<div><div class="lbl">BH Representative (Printed):</div><div class="val">' + val(j.h.bhFieldRep) + '</div></div>' +
-    '<div><div class="sigSpace"></div><div class="lbl">Customer Signature:</div></div>' +
-    '<div><div class="sigSpace"></div><div class="lbl">BH Representative Signature:</div></div>' +
+    '<div><div class="lbl">Customer Signature:</div><div class="sigSpace"></div></div>' +
+    '<div><div class="lbl">BH Representative Signature:</div><div class="sigSpace"></div></div>' +
     '</div>';
 }
 
@@ -798,13 +798,12 @@ function renderTicket(j, cat) {
   const eqRows = pad(eq || blank, 12, blank);
   const totalDays = j.t.totalDays || days(j.t.fromDate, j.t.toDate);
   const perEng = j.t.daysPerEng || totalDays;
-  return '<div class="sheet flex">' +
-    '<div class="ticketAddr">' + val(s.ticketCompany) + '<br>' + val(s.ticketAddress) + '</div>' +
-    '<div class="bhHead" style="margin-bottom:1mm">' +
-    '<div style="width:60mm"></div>' +
-    '<div class="titleBlock"><b style="font-size:12.5pt">SERVICE TICKET' + (cat ? ' (' + (cat === 'Saleable' ? 'SALABLE' : cat.toUpperCase()) + ')' : '') + '</b></div>' +
-    '<div class="bhRight" style="width:40mm"></div>' +
+  return '<div class="sheet ticket flex">' +
+    '<div class="tHead">' +
+    '<div class="tAddr">' + val(s.ticketAddress) + '</div>' +
+    '<div class="tLogo">' + val(s.ticketCompany) + '</div>' +
     '</div>' +
+    '<div class="tTitleBar">SERVICE TICKET' + (cat ? ' (' + (cat === 'Saleable' ? 'SALABLE' : cat.toUpperCase()) + ')' : '') + '</div>' +
     '<div class="two">' +
     '<table class="ticketTop">' +
     '<tr><td class="k">Customer</td><td class="v">' + val(j.h.customer) + '</td></tr>' +
